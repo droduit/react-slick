@@ -86,6 +86,31 @@ describe("hidden slides", () => {
     expect(isHidden(slides(container)[0])).toBe(true);
     expect(document.activeElement).toBe(container.querySelector(".slick-list"));
   });
+
+  test("move the focus to the list when fewer slides are shown", () => {
+    const twoSlides = (slidesToShow) => (
+      <InnerSlider
+        {...defaultProps}
+        speed={0}
+        infinite={false}
+        slidesToShow={slidesToShow}
+      >
+        <div>
+          <button type="button">first</button>
+        </div>
+        <div>
+          <button type="button">second</button>
+        </div>
+      </InnerSlider>
+    );
+    const { container, getByText, rerender } = render(twoSlides(2));
+
+    getByText("second").focus();
+    rerender(twoSlides(1));
+
+    expect(isHidden(slides(container)[1])).toBe(true);
+    expect(document.activeElement).toBe(container.querySelector(".slick-list"));
+  });
 });
 
 describe("inert value by React version", () => {

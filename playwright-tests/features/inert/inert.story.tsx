@@ -10,9 +10,9 @@ const slides = [1, 2, 3, 4, 5].map((n) => (
   </div>
 ));
 
-export function SingleSlide() {
+export function Finite({ slidesToShow = 1 }: { slidesToShow?: number }) {
   return (
-    <Slider infinite={false} speed={100} slidesToShow={1}>
+    <Slider infinite={false} speed={100} slidesToShow={slidesToShow}>
       {slides}
     </Slider>
   );
