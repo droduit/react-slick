@@ -5,6 +5,16 @@ export function clamp(number, lowerBound, upperBound) {
   return Math.max(lowerBound, Math.min(number, upperBound));
 }
 
+export const getReactVersion = (version) => {
+  const match = /^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$/.exec(version);
+  if (!match) return null;
+  return {
+    major: Number(match[1]),
+    minor: Number(match[2]),
+    patch: Number(match[3])
+  };
+};
+
 export const safePreventDefault = (event) => {
   const passiveEvents = ["onTouchStart", "onTouchMove", "onWheel"];
   if (!passiveEvents.includes(event._reactName)) {

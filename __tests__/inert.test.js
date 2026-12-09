@@ -54,3 +54,48 @@ describe("hidden slides", () => {
     expect(second.hasAttribute("inert")).toBe(true);
   });
 });
+
+describe("inert value by React version", () => {
+  const hiddenSlideProps = (version) => {
+    let props;
+    jest.isolateModules(() => {
+      jest.doMock("react", () => ({
+        ...jest.requireActual("react"),
+        version
+      }));
+      const { Track } = require("../src/track");
+      const spec = {
+        ...defaultProps,
+        slideCount: 2,
+        slidesToShow: 1,
+        currentSlide: 0,
+        children: [<div key="a" />, <div key="b" />]
+      };
+      const track = new Track(spec);
+      const hidden = track
+        .render()
+        .props.children.find((slide) => slide.props["aria-hidden"] === true);
+      props = hidden.props;
+    });
+    jest.dontMock("react");
+    return props;
+  };
+
+  test("is a boolean on React 19", () => {
+    expect(hiddenSlideProps("19.0.0").inert).toBe(true);
+    expect(hiddenSlideProps("19.1.0-rc.1").inert).toBe(true);
+  });
+
+  test("is an empty string on React 16 to 18", () => {
+    expect(hiddenSlideProps("18.3.1").inert).toBe("");
+    expect(hiddenSlideProps("16.0.0").inert).toBe("");
+  });
+
+  test("is omitted on React 15", () => {
+    expect(hiddenSlideProps("15.6.2")).not.toHaveProperty("inert");
+  });
+
+  test("is omitted when the version can't be read", () => {
+    expect(hiddenSlideProps("19foo")).not.toHaveProperty("inert");
+  });
+});

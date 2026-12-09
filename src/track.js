@@ -6,17 +6,25 @@ import {
   lazyStartIndex,
   lazyEndIndex,
   getPreClones,
-  getPostClones
+  getPostClones,
+  getReactVersion
 } from "./utils/innerSliderUtils";
 
-// React 19 reads `inert` as a boolean, earlier versions only forward strings
-const INERT = parseInt(React.version, 10) >= 19 ? true : "";
+// React 19 reads `inert` as a boolean, 16 to 18 only forward strings and 15
+// drops it with an unknown prop warning, so slides are only made inert on 16+
+const getInert = () => {
+  const version = getReactVersion(React.version);
+  if (!version || version.major < 16) return undefined;
+  return version.major >= 19 ? true : "";
+};
+const INERT = getInert();
 
 // hidden slides leave the accessibility tree (aria-hidden) and the tab order (inert)
 const getVisibilityProps = (slideClasses) => {
   const hidden = !slideClasses["slick-active"];
   // a visible slide keeps the `inert` its own element may carry
-  return hidden ? { "aria-hidden": true, inert: INERT } : { "aria-hidden": false };
+  if (!hidden || INERT === undefined) return { "aria-hidden": hidden };
+  return { "aria-hidden": true, inert: INERT };
 };
 
 // given specifications/props for a slide, fetch all the classes that need to be applied to the slide
