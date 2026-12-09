@@ -438,7 +438,7 @@ export class InnerSlider extends React.Component {
     if (!this.list || !focused || !this.list.contains(focused)) return;
     const active = document.activeElement;
     if (active !== focused && active !== document.body) return;
-    if (focused.closest && focused.closest("[inert]")) this.list.focus();
+    if (focused.closest("[inert]")) this.list.focus();
   };
   changeSlide = (options, dontAnimate = false) => {
     const spec = { ...this.props, ...this.state };
@@ -754,7 +754,7 @@ export class InnerSlider extends React.Component {
       onTouchEnd: touchMove ? this.touchEnd : null,
       onTouchCancel: this.state.dragging && touchMove ? this.swipeEnd : null,
       onKeyDown: this.props.accessibility ? this.keyHandler : null,
-      tabIndex: -1
+      tabIndex: this.props.accessibility ? -1 : null
     };
 
     let innerSliderProps = {
