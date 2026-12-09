@@ -1,10 +1,57 @@
 import { test, expect } from "@playwright/experimental-ct-react";
-import { SingleSlide, CenterModeFocusOnSelect } from "./inert.story";
+import { SingleSlide, Infinite, CenterModeFocusOnSelect } from "./inert.story";
 
 test.use({ viewport: { width: 600, height: 400 } });
 
 const currentSlide = (component: any) =>
   component.locator(".slick-slide.slick-current").getAttribute("data-index");
+
+const focusIsInList = (page: any) =>
+  page.evaluate(() =>
+    document.querySelector(".slick-list")!.contains(document.activeElement)
+  );
+
+const expectFocusKeptAfterSlideChange = async (
+  component: any,
+  page: any,
+  button: string,
+  next: string,
+  afterNext: string
+) => {
+  await component.getByRole("button", { name: button }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => currentSlide(component)).toBe(next);
+  await page.waitForTimeout(300);
+
+  await expect.poll(() => focusIsInList(page)).toBe(true);
+
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => currentSlide(component)).toBe(afterNext);
+};
+
+test("keeps keyboard focus in the carousel when the focused slide is hidden", async ({
+  mount,
+  page
+}) => {
+  const component = await mount(<SingleSlide />);
+  await expectFocusKeptAfterSlideChange(component, page, "button 1", "1", "2");
+});
+
+test("keeps keyboard focus in the carousel in infinite mode", async ({
+  mount,
+  page
+}) => {
+  const component = await mount(<Infinite />);
+  await expectFocusKeptAfterSlideChange(component, page, "button 1", "1", "2");
+});
+
+test("keeps keyboard focus in the carousel when wrapping around", async ({
+  mount,
+  page
+}) => {
+  const component = await mount(<Infinite initialSlide={4} />);
+  await expectFocusKeptAfterSlideChange(component, page, "button 5", "0", "1");
+});
 
 test("skips the controls of hidden slides with Tab", async ({
   mount,

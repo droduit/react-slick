@@ -411,7 +411,9 @@ export class InnerSlider extends React.Component {
       afterChange && afterChange(currentSlide);
       delete this.animationEndCallback;
     }
+    const focused = document.activeElement;
     this.setState(state, () => {
+      this.keepFocusInList(focused);
       // asNavForIndex check is to avoid recursive calls of slideHandler in waitForAnimate=false mode
       if (asNavFor && this.asNavForIndex !== index) {
         this.asNavForIndex = index;
@@ -429,6 +431,14 @@ export class InnerSlider extends React.Component {
         });
       }, speed);
     });
+  };
+  // the browser drops focus to the body when the focused element becomes inert,
+  // which would stop the list from receiving the arrow keys
+  keepFocusInList = (focused) => {
+    if (!this.list || !focused || !this.list.contains(focused)) return;
+    const active = document.activeElement;
+    if (active !== focused && active !== document.body) return;
+    if (focused.closest && focused.closest("[inert]")) this.list.focus();
   };
   changeSlide = (options, dontAnimate = false) => {
     const spec = { ...this.props, ...this.state };
@@ -743,7 +753,8 @@ export class InnerSlider extends React.Component {
       onTouchMove: this.state.dragging && touchMove ? this.swipeMove : null,
       onTouchEnd: touchMove ? this.touchEnd : null,
       onTouchCancel: this.state.dragging && touchMove ? this.swipeEnd : null,
-      onKeyDown: this.props.accessibility ? this.keyHandler : null
+      onKeyDown: this.props.accessibility ? this.keyHandler : null,
+      tabIndex: -1
     };
 
     let innerSliderProps = {

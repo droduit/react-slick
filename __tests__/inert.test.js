@@ -1,5 +1,5 @@
 import React from "react";
-import { render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { InnerSlider } from "../src/inner-slider";
 import defaultProps from "../src/default-props";
 import { createInnerSliderWrapper } from "./testUtils";
@@ -11,6 +11,8 @@ const hasInertContent = (slide) =>
   Array.from(slide.children).every((content) => content.hasAttribute("inert"));
 
 describe("hidden slides", () => {
+  afterEach(() => jest.useRealTimers());
+
   test("have inert content so their controls are skipped by the keyboard", () => {
     const container = createInnerSliderWrapper({
       noOfSlides: 5,
@@ -62,6 +64,27 @@ describe("hidden slides", () => {
     expect(isHidden(first)).toBe(false);
     expect(first.firstChild.hasAttribute("inert")).toBe(true);
     expect(second.firstChild.hasAttribute("inert")).toBe(true);
+  });
+
+  test("move the focus to the list when the focused slide is hidden", () => {
+    jest.useFakeTimers();
+    const { container, getByText } = render(
+      <InnerSlider {...defaultProps} speed={0} infinite={false}>
+        <div>
+          <button type="button">first</button>
+        </div>
+        <div>
+          <button type="button">second</button>
+        </div>
+      </InnerSlider>
+    );
+
+    getByText("first").focus();
+    fireEvent.keyDown(document.activeElement, { keyCode: 39 });
+    act(() => jest.runAllTimers());
+
+    expect(isHidden(slides(container)[0])).toBe(true);
+    expect(document.activeElement).toBe(container.querySelector(".slick-list"));
   });
 });
 

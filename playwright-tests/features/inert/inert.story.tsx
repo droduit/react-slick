@@ -18,6 +18,14 @@ export function SingleSlide() {
   );
 }
 
+export function Infinite({ initialSlide = 0 }: { initialSlide?: number }) {
+  return (
+    <Slider infinite initialSlide={initialSlide} speed={100} slidesToShow={1}>
+      {slides}
+    </Slider>
+  );
+}
+
 export function CenterModeFocusOnSelect() {
   return (
     <Slider
