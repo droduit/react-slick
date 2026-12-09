@@ -114,6 +114,10 @@ For all available props, go [here](https://react-slick.neostack.com/docs/api/).
 
 For all available methods, go [here](https://react-slick.neostack.com/docs/api#methods)
 
+### Accessibility
+
+Slides that are not visible are marked `aria-hidden`. On React 16 and later, their content is also made `inert`, so Tab skips the links and buttons they contain. React 15 doesn't support the `inert` attribute, so there these controls stay reachable with Tab.
+
 ### Development
 
 Want to run demos locally
