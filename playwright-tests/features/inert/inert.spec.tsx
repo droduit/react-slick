@@ -1,0 +1,53 @@
+import { test, expect } from "@playwright/experimental-ct-react";
+import { SingleSlide, CenterModeFocusOnSelect } from "./inert.story";
+
+test.use({ viewport: { width: 600, height: 400 } });
+
+const currentSlide = (component: any) =>
+  component.locator(".slick-slide.slick-current").getAttribute("data-index");
+
+test("skips the controls of hidden slides with Tab", async ({
+  mount,
+  page
+}) => {
+  const component = await mount(<SingleSlide />);
+
+  await component.getByRole("button", { name: "button 1" }).focus();
+  await page.keyboard.press("Tab");
+
+  const focused = await page.evaluate(
+    () => document.activeElement!.textContent
+  );
+  expect(focused).not.toMatch(/^button [2-5]$/);
+});
+
+test("selects a partially visible slide on click in centerMode", async ({
+  mount
+}) => {
+  const component = await mount(<CenterModeFocusOnSelect />);
+  await expect.poll(() => currentSlide(component)).toBe("0");
+
+  const list = await component.locator(".slick-list").boundingBox();
+  await component.page().mouse.click(list!.x + list!.width - 50, list!.y + 50);
+
+  await expect.poll(() => currentSlide(component)).toBe("1");
+});
+
+test("keeps the controls of a partially visible slide out of the Tab order", async ({
+  mount,
+  page
+}) => {
+  const component = await mount(<CenterModeFocusOnSelect />);
+  await expect.poll(() => currentSlide(component)).toBe("0");
+
+  await component
+    .locator('.slick-slide[data-index="0"]')
+    .getByRole("button", { name: "button 1" })
+    .focus();
+  await page.keyboard.press("Tab");
+
+  const focused = await page.evaluate(
+    () => document.activeElement!.textContent
+  );
+  expect(focused).not.toMatch(/^button \d$/);
+});

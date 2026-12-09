@@ -4,10 +4,14 @@ import { InnerSlider } from "../src/inner-slider";
 import defaultProps from "../src/default-props";
 import { createInnerSliderWrapper } from "./testUtils";
 
-const slides = (container) => Array.from(container.querySelectorAll(".slick-slide"));
+const slides = (container) =>
+  Array.from(container.querySelectorAll(".slick-slide"));
+const isHidden = (slide) => slide.getAttribute("aria-hidden") === "true";
+const hasInertContent = (slide) =>
+  Array.from(slide.children).every((content) => content.hasAttribute("inert"));
 
 describe("hidden slides", () => {
-  test("are inert so their controls are skipped by the keyboard", () => {
+  test("have inert content so their controls are skipped by the keyboard", () => {
     const container = createInnerSliderWrapper({
       noOfSlides: 5,
       slidesToShow: 2,
@@ -16,15 +20,19 @@ describe("hidden slides", () => {
       speed: 0
     });
 
-    expect(container.querySelectorAll(".slick-cloned").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll(".slick-cloned").length).toBeGreaterThan(
+      0
+    );
     slides(container).forEach((slide) => {
-      const hidden = slide.getAttribute("aria-hidden") === "true";
-      expect(slide.hasAttribute("inert")).toBe(hidden);
+      expect(slide.hasAttribute("inert")).toBe(false);
+      expect(hasInertContent(slide)).toBe(isHidden(slide));
     });
-    expect(container.querySelectorAll(".slick-slide:not([inert])")).toHaveLength(2);
+    expect(slides(container).filter((slide) => !isHidden(slide))).toHaveLength(
+      2
+    );
   });
 
-  test("are inert without clones too", () => {
+  test("have inert content without clones too", () => {
     const container = createInnerSliderWrapper({
       noOfSlides: 3,
       slidesToShow: 1,
@@ -33,14 +41,16 @@ describe("hidden slides", () => {
       speed: 0
     });
 
-    expect(container.querySelectorAll(".slick-slide:not([inert])")).toHaveLength(1);
+    expect(container.querySelectorAll(".slick-slide [inert]")).toHaveLength(2);
   });
 
-  test("leave the visible slides with the inert of their own element", () => {
+  test("leave the visible slides with the inert of their own content", () => {
     const { container } = render(
       <InnerSlider {...defaultProps} speed={0} infinite={false}>
-        <div inert>
-          <button type="button">first</button>
+        <div>
+          <button type="button" inert>
+            first
+          </button>
         </div>
         <div>
           <button type="button">second</button>
@@ -49,53 +59,59 @@ describe("hidden slides", () => {
     );
 
     const [first, second] = slides(container);
-    expect(first.getAttribute("aria-hidden")).toBe("false");
-    expect(first.hasAttribute("inert")).toBe(true);
-    expect(second.hasAttribute("inert")).toBe(true);
+    expect(isHidden(first)).toBe(false);
+    expect(first.firstChild.hasAttribute("inert")).toBe(true);
+    expect(second.firstChild.hasAttribute("inert")).toBe(true);
   });
 });
 
 describe("inert value by React version", () => {
-  const hiddenSlideProps = (version) => {
-    let props;
+  const hiddenSlideContent = (version) => {
+    let content;
     jest.isolateModules(() => {
       jest.doMock("react", () => ({
         ...jest.requireActual("react"),
         version
       }));
       const { Track } = require("../src/track");
-      const spec = {
+      const track = new Track({
         ...defaultProps,
         slideCount: 2,
         slidesToShow: 1,
         currentSlide: 0,
-        children: [<div key="a" />, <div key="b" />]
-      };
-      const track = new Track(spec);
+        children: [
+          <div key="a">
+            <button type="button" />
+          </div>,
+          <div key="b">
+            <button type="button" />
+          </div>
+        ]
+      });
       const hidden = track
         .render()
         .props.children.find((slide) => slide.props["aria-hidden"] === true);
-      props = hidden.props;
+      content = React.Children.toArray(hidden.props.children)[0];
     });
     jest.dontMock("react");
-    return props;
+    return content.props;
   };
 
   test("is a boolean on React 19", () => {
-    expect(hiddenSlideProps("19.0.0").inert).toBe(true);
-    expect(hiddenSlideProps("19.1.0-rc.1").inert).toBe(true);
+    expect(hiddenSlideContent("19.0.0").inert).toBe(true);
+    expect(hiddenSlideContent("19.1.0-rc.1").inert).toBe(true);
   });
 
   test("is an empty string on React 16 to 18", () => {
-    expect(hiddenSlideProps("18.3.1").inert).toBe("");
-    expect(hiddenSlideProps("16.0.0").inert).toBe("");
+    expect(hiddenSlideContent("18.3.1").inert).toBe("");
+    expect(hiddenSlideContent("16.0.0").inert).toBe("");
   });
 
   test("is omitted on React 15", () => {
-    expect(hiddenSlideProps("15.6.2")).not.toHaveProperty("inert");
+    expect(hiddenSlideContent("15.6.2")).not.toHaveProperty("inert");
   });
 
   test("is omitted when the version can't be read", () => {
-    expect(hiddenSlideProps("19foo")).not.toHaveProperty("inert");
+    expect(hiddenSlideContent("19foo")).not.toHaveProperty("inert");
   });
 });

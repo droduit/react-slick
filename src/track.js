@@ -19,12 +19,20 @@ const getInert = () => {
 };
 const INERT = getInert();
 
-// hidden slides leave the accessibility tree (aria-hidden) and the tab order (inert)
-const getVisibilityProps = (slideClasses) => {
+// hidden slides leave the accessibility tree (aria-hidden) and their content
+// leaves the tab order (inert); the slide itself stays clickable for focusOnSelect
+const getVisibilityProps = (child, slideClasses) => {
   const hidden = !slideClasses["slick-active"];
-  // a visible slide keeps the `inert` its own element may carry
-  if (!hidden || INERT === undefined) return { "aria-hidden": hidden };
-  return { "aria-hidden": true, inert: INERT };
+  if (INERT === undefined) return { "aria-hidden": hidden };
+  return {
+    "aria-hidden": hidden,
+    // mapped even when visible so the content keeps its keys across slide changes
+    children: React.Children.map(child.props.children, (content) =>
+      hidden && React.isValidElement(content)
+        ? React.cloneElement(content, { inert: INERT })
+        : content
+    )
+  };
 };
 
 // given specifications/props for a slide, fetch all the classes that need to be applied to the slide
@@ -143,7 +151,7 @@ const renderSlides = (spec) => {
         "data-index": index,
         className: clsx(slideClasses, slideClass),
         tabIndex: "-1",
-        ...getVisibilityProps(slideClasses),
+        ...getVisibilityProps(child, slideClasses),
         style: { outline: "none", ...(child.props.style || {}), ...childStyle },
         onClick: (e) => {
           child.props && child.props.onClick && child.props.onClick(e);
@@ -174,7 +182,7 @@ const renderSlides = (spec) => {
             "data-index": key,
             tabIndex: "-1",
             className: clsx(slideClasses, slideClass),
-            ...getVisibilityProps(slideClasses),
+            ...getVisibilityProps(child, slideClasses),
             style: { ...(child.props.style || {}), ...childStyle },
             onClick: (e) => {
               child.props && child.props.onClick && child.props.onClick(e);
@@ -197,7 +205,7 @@ const renderSlides = (spec) => {
             "data-index": key,
             tabIndex: "-1",
             className: clsx(slideClasses, slideClass),
-            ...getVisibilityProps(slideClasses),
+            ...getVisibilityProps(child, slideClasses),
             style: { ...(child.props.style || {}), ...childStyle },
             onClick: (e) => {
               child.props && child.props.onClick && child.props.onClick(e);
