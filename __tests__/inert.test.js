@@ -80,11 +80,16 @@ describe("hidden slides", () => {
     );
 
     getByText("first").focus();
+    const focusList = jest.spyOn(
+      container.querySelector(".slick-list"),
+      "focus"
+    );
     fireEvent.keyDown(document.activeElement, { keyCode: 39 });
     act(() => jest.runAllTimers());
 
     expect(isHidden(slides(container)[0])).toBe(true);
     expect(document.activeElement).toBe(container.querySelector(".slick-list"));
+    expect(focusList).toHaveBeenCalledTimes(1);
   });
 
   test("move the focus to the list when fewer slides are shown", () => {
@@ -109,6 +114,30 @@ describe("hidden slides", () => {
     rerender(twoSlides(1));
 
     expect(isHidden(slides(container)[1])).toBe(true);
+    expect(document.activeElement).toBe(container.querySelector(".slick-list"));
+  });
+
+  test("move the focus to the list without getSnapshotBeforeUpdate", () => {
+    class OldReactSlider extends InnerSlider {
+      getSnapshotBeforeUpdate = undefined;
+    }
+    jest.useFakeTimers();
+    const { container, getByText } = render(
+      <OldReactSlider {...defaultProps} speed={0} infinite={false}>
+        <div>
+          <button type="button">first</button>
+        </div>
+        <div>
+          <button type="button">second</button>
+        </div>
+      </OldReactSlider>
+    );
+
+    getByText("first").focus();
+    fireEvent.keyDown(document.activeElement, { keyCode: 39 });
+    act(() => jest.runAllTimers());
+
+    expect(isHidden(slides(container)[0])).toBe(true);
     expect(document.activeElement).toBe(container.querySelector(".slick-list"));
   });
 });

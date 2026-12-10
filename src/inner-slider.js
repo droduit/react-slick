@@ -153,10 +153,7 @@ export class InnerSlider extends React.Component {
     );
   }
 
-  getSnapshotBeforeUpdate = () => {
-    const focused = document.activeElement;
-    return this.list && this.list.contains(focused) ? focused : null;
-  };
+  getSnapshotBeforeUpdate = () => document.activeElement;
 
   componentDidUpdate = (prevProps, prevState, focused) => {
     this.keepFocusInList(focused);
@@ -417,7 +414,10 @@ export class InnerSlider extends React.Component {
       afterChange && afterChange(currentSlide);
       delete this.animationEndCallback;
     }
+    // getSnapshotBeforeUpdate needs React 16.3, so slide changes keep the focus here too
+    const focused = document.activeElement;
     this.setState(state, () => {
+      this.keepFocusInList(focused);
       // asNavForIndex check is to avoid recursive calls of slideHandler in waitForAnimate=false mode
       if (asNavFor && this.asNavForIndex !== index) {
         this.asNavForIndex = index;
@@ -439,7 +439,7 @@ export class InnerSlider extends React.Component {
   // the browser drops focus to the body when the focused element becomes inert,
   // which would stop the list from receiving the arrow keys
   keepFocusInList = (focused) => {
-    if (!focused) return;
+    if (!this.list || !focused || !this.list.contains(focused)) return;
     const active = document.activeElement;
     if (active !== focused && active !== document.body) return;
     if (focused.closest("[inert]")) this.list.focus();
